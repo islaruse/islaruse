@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Downtime Exposure Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:   #000000;
+      --brand10: #1a1a1a;
+      --gray50:  #f9fafb;
+      --gray100: #f3f4f6;
+      --gray200: #e5e7eb;
+      --gray400: #9ca3af;
+      --gray600: #4b5563;
+      --gray800: #1f2937;
+      --red:     #dc2626;
+      --green:   #16a34a;
+      --radius:  8px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--gray50);
+      color: var(--gray800);
+      line-height: 1.5;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+    .logo { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.05em; }
+    .header-phone { font-size: 0.9rem; opacity: 0.9; }
+    .header-phone a { color: #fff; text-decoration: none; }
+
+    /* ── HERO ── */
+    .hero {
+      background: var(--brand10);
+      color: #fff;
+      text-align: center;
+      padding: 3rem 1.5rem 2.5rem;
+    }
+    .hero h1 { font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 800; margin-bottom: .75rem; }
+    .hero p  { font-size: 1.05rem; opacity: .85; max-width: 580px; margin: 0 auto; }
+
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 680px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: #fff;
+      border: 1px solid var(--gray200);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      color: var(--gray800);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── SLIDERS ── */
+    .field { margin-bottom: 1.25rem; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--gray600);
+      margin-bottom: .35rem;
+    }
+    .field label span { font-weight: 700; color: var(--gray800); }
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--brand);
+      height: 4px;
+      cursor: pointer;
+    }
+    .field .hint { font-size: .75rem; color: var(--gray400); margin-top: .2rem; }
+
+    /* ── RESULTS ── */
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: .6rem 0;
+      border-bottom: 1px solid var(--gray100);
+      font-size: .9rem;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row .label { color: var(--gray600); }
+    .result-row .value { font-weight: 700; font-size: 1rem; }
+    .result-row .value.bad  { color: var(--red); }
+    .result-row .value.good { color: var(--green); }
+    .result-row .value.accent { color: var(--brand); }
+
+    .big-number {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--red);
+      margin: .5rem 0 .25rem;
+    }
+    .big-number.savings { color: var(--green); }
+    .big-label { font-size: .8rem; color: var(--gray400); text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── CTA ── */
+    .cta-section {
+      grid-column: 1 / -1;
+      background: var(--brand);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+    .cta-section h2 { font-size: 1.4rem; margin-bottom: .5rem; }
+    .cta-section p  { opacity: .85; margin-bottom: 1.25rem; font-size: .95rem; }
+    .cta-btn {
+      display: inline-block;
+      background: #fff;
+      color: var(--brand);
+      font-weight: 700;
+      font-size: 1rem;
+      padding: .75rem 2rem;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: opacity .15s;
+    }
+    .cta-btn:hover { opacity: .9; }
+    .cta-phone { margin-top: .75rem; font-size: .9rem; opacity: .8; }
+    .cta-phone a { color: #fff; }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer {
+      grid-column: 1 / -1;
+      font-size: .75rem;
+      color: var(--gray400);
+      text-align: center;
+      padding-bottom: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const CONFIG = {
+  brand: {
+    name:   "Code Blue Computing",
+    logo:   "CODE BLUE",
+    color:  "#0060CC",   // inferred from brand name; verify against live site
+    phone:  "(720) 746-9763",
+    ctaUrl: "#book"
+  },
+  formEndpoint: "YOUR_FORM_ID",
+  defaults: {
+    employees:           30,
+    hourlyCost:          48,    // assumption: avg fully-loaded hourly rate, CO law/CPA/construction/manufacturing SMB mix
+    outageHoursPerYear:  18,    // assumption: unmanaged SMB average; industry range 10–20 hrs/yr
+    pctAffected:         75,    // assumption: typical IT outage impacts ~75% of staff
+    revenuePerHour:      3200   // assumption: blended hourly revenue for ~30-person CO SMB in these verticals
+  },
+  managed: {
+    targetOutageHoursPerYear: 2,    // assumption: proactively managed IT annual target
+    monthlyPrice:              4500  // assumption: ~$150/user/mo × 30 users
+  }
+};
+// ─────────────────────────────────────────────────────────────────────────────
+</script>
+
+<header>
+  <div class="logo" id="logo"></div>
+  <div class="header-phone"><a id="header-phone" href=""></a></div>
+</header>
+
+<div class="hero">
+  <h1>How Much Is IT Downtime Costing You?</h1>
+  <p>Adjust the numbers below to see your real annual exposure — and what managed IT could save you.</p>
+</div>
+
+<div class="container">
+
+  <!-- INPUTS -->
+  <div class="card">
+    <h2>Your Numbers</h2>
+
+    <div class="field">
+      <label>Employees <span id="lbl-emp"></span></label>
+      <input type="range" id="sl-emp" min="5" max="500" step="5" />
+    </div>
+
+    <div class="field">
+      <label>Avg Hourly Cost / Employee <span id="lbl-cost"></span></label>
+      <input type="range" id="sl-cost" min="20" max="200" step="5" />
+      <div class="hint">Fully-loaded: salary + benefits overhead</div>
+    </div>
+
+    <div class="field">
+      <label>Outage Hours / Year (unmanaged) <span id="lbl-hrs"></span></label>
+      <input type="range" id="sl-hrs" min="2" max="120" step="1" />
+    </div>
+
+    <div class="field">
+      <label>% of Staff Affected <span id="lbl-pct"></span></label>
+      <input type="range" id="sl-pct" min="10" max="100" step="5" />
+    </div>
+
+    <div class="field">
+      <label>Revenue / Hour <span id="lbl-rev"></span></label>
+      <input type="range" id="sl-rev" min="500" max="25000" step="500" />
+      <div class="hint">Total hourly revenue your business generates</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <h2>Your Exposure</h2>
+
+    <div class="big-label">Current Annual Downtime Cost</div>
+    <div class="big-number" id="total-exposure"></div>
+
+    <div class="result-row">
+      <span class="label">Lost productivity (salary)</span>
+      <span class="value bad" id="r-salary"></span>
+    </div>
+    <div class="result-row">
+      <span class="label">Lost revenue</span>
+      <span class="value bad" id="r-revenue"></span>
+    </div>
+    <div class="result-row">
+      <span class="label">With managed IT (target)</span>
+      <span class="value good" id="r-managed"></span>
+    </div>
+    <div class="result-row">
+      <span class="label">Annual savings</span>
+      <span class="value accent" id="r-savings"></span>
+    </div>
+    <div class="result-row">
+      <span class="label">Managed IT monthly cost</span>
+      <span class="value" id="r-monthly"></span>
+    </div>
+    <div class="result-row">
+      <span class="label">12-month ROI</span>
+      <span class="value good" id="r-roi"></span>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section" id="cta-section">
+    <h2>Ready to Stop Losing Money to Downtime?</h2>
+    <p>We'll audit your current setup and show you exactly where you're exposed — at no cost.</p>
+    <a class="cta-btn" id="cta-btn" href="#">Book Your Free IT Risk Assessment</a>
+    <div class="cta-phone">Or call us: <a id="cta-phone" href=""></a></div>
+  </div>
+
+  <div class="disclaimer">
+    All figures are estimates based on your inputs. Productivity and revenue assumptions may vary.
+    Downtime hours with managed IT reflect <span id="disc-target"></span>-hour annual target — assumption only.
+  </div>
+
+</div>
+
+<script>
+(function () {
+  // Apply brand
+  const r = document.documentElement.style;
+  r.setProperty('--brand',   CONFIG.brand.color);
+  r.setProperty('--brand10', shadeHex(CONFIG.brand.color, -15));
+
+  document.getElementById('logo').textContent        = CONFIG.brand.logo;
+  document.getElementById('header-phone').textContent = CONFIG.brand.phone;
+  document.getElementById('header-phone').href        = 'tel:' + CONFIG.brand.phone.replace(/\D/g,'');
+  document.getElementById('cta-btn').href             = CONFIG.brand.ctaUrl;
+  document.getElementById('cta-phone').textContent    = CONFIG.brand.phone;
+  document.getElementById('cta-phone').href           = 'tel:' + CONFIG.brand.phone.replace(/\D/g,'');
+  document.title = 'IT Downtime Calculator | ' + CONFIG.brand.name;
+  document.getElementById('disc-target').textContent  = CONFIG.managed.targetOutageHoursPerYear;
+
+  // Sliders
+  const sliders = {
+    emp:  { el: document.getElementById('sl-emp'),  lbl: document.getElementById('lbl-emp'),  val: CONFIG.defaults.employees,           fmt: v => v },
+    cost: { el: document.getElementById('sl-cost'), lbl: document.getElementById('lbl-cost'), val: CONFIG.defaults.hourlyCost,           fmt: v => '$' + v },
+    hrs:  { el: document.getElementById('sl-hrs'),  lbl: document.getElementById('lbl-hrs'),  val: CONFIG.defaults.outageHoursPerYear,   fmt: v => v + ' hrs' },
+    pct:  { el: document.getElementById('sl-pct'),  lbl: document.getElementById('lbl-pct'),  val: CONFIG.defaults.pctAffected,          fmt: v => v + '%' },
+    rev:  { el: document.getElementById('sl-rev'),  lbl: document.getElementById('lbl-rev'),  val: CONFIG.defaults.revenuePerHour,       fmt: v => '$' + v.toLocaleString() },
+  };
+
+  Object.values(sliders).forEach(s => {
+    s.el.value = s.val;
+    s.lbl.textContent = s.fmt(s.val);
+    s.el.addEventListener('input', () => {
+      s.val = +s.el.value;
+      s.lbl.textContent = s.fmt(s.val);
+      recalc();
+    });
+  });
+
+  function recalc() {
+    const emp  = sliders.emp.val;
+    const cost = sliders.cost.val;
+    const hrs  = sliders.hrs.val;
+    const pct  = sliders.pct.val / 100;
+    const rev  = sliders.rev.val;
+
+    const salaryLoss  = emp * cost * hrs * pct;
+    const revLoss     = rev * hrs;
+    const totalNow    = salaryLoss + revLoss;
+
+    const mHrs        = CONFIG.managed.targetOutageHoursPerYear;
+    const managedCost = (emp * cost * mHrs * pct) + (rev * mHrs);
+    const savings     = totalNow - managedCost;
+    const annualMgmt  = CONFIG.managed.monthlyPrice * 12;
+    const netSavings  = savings - annualMgmt;
+    const roi         = annualMgmt > 0 ? ((netSavings / annualMgmt) * 100).toFixed(0) : 0;
+
+    document.getElementById('total-exposure').textContent = fmt$(totalNow);
+    document.getElementById('r-salary').textContent       = fmt$(salaryLoss);
+    document.getElementById('r-revenue').textContent      = fmt$(revLoss);
+    document.getElementById('r-managed').textContent      = fmt$(managedCost);
+    document.getElementById('r-savings').textContent      = fmt$(savings);
+    document.getElementById('r-monthly').textContent      = fmt$(CONFIG.managed.monthlyPrice) + '/mo';
+    document.getElementById('r-roi').textContent          = roi + '%';
+  }
+
+  function fmt$(n) {
+    return '$' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function shadeHex(hex, pct) {
+    const n = parseInt(hex.replace('#',''), 16);
+    const r = Math.min(255, Math.max(0, (n >> 16) + pct));
+    const g = Math.min(255, Math.max(0, ((n >> 8) & 0xff) + pct));
+    const b = Math.min(255, Math.max(0, (n & 0xff) + pct));
+    return '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
+  }
+
+  recalc();
+})();
+</script>
+
+</body>
+</html>
